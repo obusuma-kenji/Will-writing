@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>インタラクティブ遺言ガイド - あなたに最適な作成プランを見つけよう</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: "Calm Harmony" - A warm neutral base (#F5F5F5), with soft brown (#A1887F) and stone gray (#78909C) for text and components, accented with a subtle, reassuring sage green (#81C784). -->
+    <!-- Application Structure Plan: The SPA is designed as a user-centric guided journey, not a linear report. It starts with a "Why" (the importance of wills), moves to a "Which" (an interactive quiz to recommend a will type), then a "How" (detailed comparison of types). A crucial "What if" section follows, featuring an interactive "Iryūbun (Legal Reserved Share) Simulator" to make this complex concept tangible. The journey concludes with a "Who" (a guide to choosing a professional). This task-oriented flow, from understanding to action, was chosen to empower users and lower the psychological barrier to creating a will, which is more effective than a passive, chapter-based structure. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Comparing the 3 will types. -> Goal: Help users choose. -> Viz/Method: Interactive quiz. -> Interaction: User answers questions on priorities (cost, certainty, secrecy). -> Justification: More engaging and personalized than a static table. -> Library/Method: Vanilla JS logic.
+        - Report Info: Iryūbun (Legal Reserved Share) calculation. -> Goal: Demystify a complex but critical legal constraint. -> Viz/Method: Interactive simulator with a dynamic donut chart. -> Interaction: User selects family structure and inputs estate value to see a visual breakdown and monetary values. -> Justification: Transforms an abstract formula into a concrete, personal "what-if" scenario, highlighting potential conflict points. -> Library/Method: Chart.js (Canvas).
+        - Report Info: Choosing a professional. -> Goal: Guide users to the right expert. -> Viz/Method: Simple interactive selector. -> Interaction: User answers questions about their situation (conflict risk, asset types). -> Justification: Provides clear, situation-based recommendations. -> Library/Method: Vanilla JS logic.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #F8F9FA;
+            color: #374151;
+        }
+        .tab-button.active {
+            border-color: #81C784;
+            background-color: #E8F5E9;
+            color: #2E7D32;
+            font-weight: 700;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-left: auto;
+            margin-right: auto;
+            height: auto;
+            max-height: 400px;
+        }
+        .section-icon {
+            font-size: 2.5rem;
+            line-height: 1;
+        }
+        .scroll-margin {
+            scroll-margin-top: 80px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <header class="bg-white/80 backdrop-blur-md shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl md:text-2xl font-bold text-gray-800">インタラクティブ遺言ガイド</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#quiz" class="text-gray-600 hover:bg-gray-200 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">遺言タイプ診断</a>
+                        <a href="#comparison" class="text-gray-600 hover:bg-gray-200 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">遺言の比較</a>
+                        <a href="#keypoints" class="text-gray-600 hover:bg-gray-200 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">重要ポイント</a>
+                        <a href="#professionals" class="text-gray-600 hover:bg-gray-200 hover:text-gray-900 px-3 py-2 rounded-md text-sm font-medium">専門家選び</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <section id="intro" class="text-center mb-20">
+            <h2 class="text-3xl md:text-4xl font-bold text-gray-800 mb-4">あなたの想いを、確かな形に。</h2>
+            <p class="max-w-3xl mx-auto text-lg text-gray-600">遺言は、財産を遺すためだけのものではありません。大切な家族への最後のメッセージであり、遺された家族を「争族」から守るための最も効果的な手段です。このガイドで、あなたに最適な遺言作成の第一歩を踏み出しましょう。</p>
+        </section>
+
+        <section id="quiz" class="bg-white p-8 rounded-2xl shadow-lg mb-20 scroll-margin">
+            <div class="text-center mb-8">
+                <div class="section-icon text-green-500 mb-2">❓</div>
+                <h2 class="text-2xl font-bold text-gray-800">かんたん遺言タイプ診断</h2>
+                <p class="text-gray-600 mt-2">3つの質問に答えるだけで、あなたに合った遺言の方式が分かります。</p>
+            </div>
+            <div id="quiz-container" class="max-w-2xl mx-auto">
+                <div class="mb-6">
+                    <p class="font-semibold text-lg mb-3">質問1：遺言作成で最も重視するのはどれですか？</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <button data-quiz="priority" value="cost" class="quiz-option p-4 border-2 rounded-lg text-center transition-all duration-200 hover:shadow-md">費用を抑えたい</button>
+                        <button data-quiz="priority" value="certainty" class="quiz-option p-4 border-2 rounded-lg text-center transition-all duration-200 hover:shadow-md">確実性を最優先</button>
+                        <button data-quiz="priority" value="secrecy" class="quiz-option p-4 border-2 rounded-lg text-center transition-all duration-200 hover:shadow-md">内容の秘密</button>
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <p class="font-semibold text-lg mb-3">質問2：専門家のチェックは必要だと思いますか？</p>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button data-quiz="check" value="yes" class="quiz-option p-4 border-2 rounded-lg text-center transition-all duration-200 hover:shadow-md">はい、必要</button>
+                        <button data-quiz="check" value="no" class="quiz-option p-4 border-2 rounded-lg text-center transition-all duration-200 hover:shadow-md">いいえ、不要</button>
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <p class="font-semibold text-lg mb-3">質問3：相続人同士の関係は良好ですか？</p>
+                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <button data-quiz="relations" value="good" class="quiz-option p-4 border-2 rounded-lg text-center transition-all duration-200 hover:shadow-md">はい、良好</button>
+                        <button data-quiz="relations" value="bad" class="quiz-option p-4 border-2 rounded-lg text-center transition-all duration-200 hover:shadow-md">少し心配</button>
+                    </div>
+                </div>
+            </div>
+            <div id="quiz-result" class="mt-8 text-center hidden p-6 bg-green-50 rounded-lg border-2 border-green-200">
+                <h3 class="text-xl font-bold text-green-800 mb-2">診断結果</h3>
+                <p id="result-text" class="text-lg text-green-700"></p>
+                <a href="#comparison" class="inline-block mt-4 bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700 transition-colors">▼ 詳しく見る</a>
+            </div>
+        </section>
+
+        <section id="comparison" class="bg-white p-8 rounded-2xl shadow-lg mb-20 scroll-margin">
+            <div class="text-center mb-8">
+                <div class="section-icon text-blue-500 mb-2">⚖️</div>
+                <h2 class="text-2xl font-bold text-gray-800">遺言方式の徹底比較</h2>
+                <p class="text-gray-600 mt-2">3つの遺言方式の特徴を詳しく見ていきましょう。</p>
+            </div>
+            <div class="mb-6 border-b border-gray-200">
+                <div class="flex justify-center -mb-px space-x-2 md:space-x-4">
+                    <button class="tab-button active py-3 px-4 border-b-2 font-medium text-sm md:text-base" data-tab="kosei">公正証書遺言</button>
+                    <button class="tab-button py-3 px-4 border-b-2 font-medium text-sm md:text-base" data-tab="jihitsu">自筆証書遺言</button>
+                    <button class="tab-button py-3 px-4 border-b-2 font-medium text-sm md:text-base" data-tab="himitsu">秘密証書遺言</button>
+                </div>
+            </div>
+            <div id="comparison-content" class="max-w-4xl mx-auto">
+                <!-- Content will be injected by JavaScript -->
+            </div>
+        </section>
+
+        <section id="keypoints" class="mb-20 scroll-margin">
+            <div class="text-center mb-12">
+                <div class="section-icon text-yellow-500 mb-2">🔑</div>
+                <h2 class="text-2xl font-bold text-gray-800">知っておくべき重要ポイント</h2>
+                <p class="text-gray-600 mt-2">遺言作成で失敗しないための必須知識です。</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="bg-white p-8 rounded-2xl shadow-lg">
+                    <h3 class="font-bold text-xl mb-4 text-gray-800">遺留分シミュレーター</h3>
+                    <p class="text-gray-600 mb-6">遺留分とは、特定の相続人に法律上保障された最低限の遺産取得分です。これを無視すると将来のトラブルの原因に。あなたのケースでいくらになるか計算してみましょう。</p>
+                    <div class="space-y-4">
+                        <div>
+                            <label for="family-structure" class="block text-sm font-medium text-gray-700">相続人の構成</label>
+                            <select id="family-structure" class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm rounded-md">
+                                <option value="spouse_and_children">配偶者と子</option>
+                                <option value="spouse_only">配偶者のみ</option>
+                                <option value="children_only">子のみ</option>
+                                <option value="spouse_and_parents">配偶者と親</option>
+                                <option value="parents_only">親のみ</option>
+                                <option value="siblings_only">兄弟姉妹のみ</option>
+                            </select>
+                        </div>
+                        <div id="children-count-container">
+                            <label for="children-count" class="block text-sm font-medium text-gray-700">子の人数</label>
+                            <input type="number" id="children-count" value="1" min="1" class="mt-1 block w-full pl-3 pr-3 py-2 text-base border-gray-300 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm rounded-md">
+                        </div>
+                        <div>
+                            <label for="estate-value" class="block text-sm font-medium text-gray-700">遺産総額（万円）</label>
+                            <input type="number" id="estate-value" value="5000" min="0" step="100" class="mt-1 block w-full pl-3 pr-3 py-2 text-base border-gray-300 focus:outline-none focus:ring-green-500 focus:border-green-500 sm:text-sm rounded-md">
+                        </div>
+                        <button id="calculate-iryubun" class="w-full bg-green-600 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-700 transition-colors">計算する</button>
+                    </div>
+                    <div id="iryubun-result" class="mt-6 hidden">
+                        <div class="chart-container">
+                            <canvas id="iryubun-chart"></canvas>
+                        </div>
+                        <div id="iryubun-details" class="mt-4 text-sm text-gray-700 space-y-2"></div>
+                    </div>
+                </div>
+                <div class="space-y-8">
+                    <div class="bg-white p-8 rounded-2xl shadow-lg">
+                        <h3 class="font-bold text-xl mb-4 text-gray-800">遺言執行者：想いを実現する実行役</h3>
+                        <p class="text-gray-600">遺言執行者を指定すると、預金の解約や不動産の名義変更など、遺言内容の実現がスムーズに進みます。相続人間のトラブルが予想される場合は、弁護士などの専門家を指定すると安心です。</p>
+                    </div>
+                    <div class="bg-white p-8 rounded-2xl shadow-lg">
+                        <h3 class="font-bold text-xl mb-4 text-gray-800">付言事項：法的な効力以上の力</h3>
+                        <p class="text-gray-600">「なぜこの財産分与にしたのか」「家族への感謝」などを記す部分です。法的効力はありませんが、あなたの真意を伝え、相続人間の争いを防ぐ大きな力になります。遺言書に温かみを加える重要な要素です。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="professionals" class="bg-white p-8 rounded-2xl shadow-lg mb-20 scroll-margin">
+            <div class="text-center mb-8">
+                <div class="section-icon text-purple-500 mb-2">🤝</div>
+                <h2 class="text-2xl font-bold text-gray-800">専門家選びガイド</h2>
+                <p class="text-gray-600 mt-2">あなたの状況に最適な専門家を見つけましょう。</p>
+            </div>
+            <div class="max-w-3xl mx-auto">
+                <div class="mb-6">
+                    <p class="font-semibold text-lg mb-3">あなたの状況に最も近いものは？</p>
+                    <div class="space-y-3">
+                        <button data-pro="situation" value="conflict" class="pro-option w-full text-left p-4 border-2 rounded-lg transition-all duration-200 hover:bg-gray-100">相続人の間で争いが起きる可能性がある</button>
+                        <button data-pro="situation" value="realty" class="pro-option w-full text-left p-4 border-2 rounded-lg transition-all duration-200 hover:bg-gray-100">財産に不動産が含まれ、争いの可能性は低い</button>
+                        <button data-pro="situation" value="simple" class="pro-option w-full text-left p-4 border-2 rounded-lg transition-all duration-200 hover:bg-gray-100">相続関係が単純で、費用を抑えたい</button>
+                    </div>
+                </div>
+                <div id="pro-result" class="mt-6 text-center hidden p-6 bg-purple-50 rounded-lg border-2 border-purple-200">
+                    <h3 class="text-xl font-bold text-purple-800 mb-2">おすすめの相談先</h3>
+                    <p id="pro-result-text" class="text-lg text-purple-700"></p>
+                    <p id="pro-reason-text" class="mt-2 text-sm text-purple-600"></p>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-20">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center">
+            <p>&copy; 2025 インタラクティブ遺言ガイド. この情報は法的な助言に代わるものではありません。必ず専門家にご相談ください。</p>
+        </div>
+    </footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    
+    const quizState = {
+        priority: null,
+        check: null,
+        relations: null,
+    };
+
+    const quizOptions = document.querySelectorAll('.quiz-option');
+    quizOptions.forEach(button => {
+        button.addEventListener('click', () => {
+            const type = button.dataset.quiz;
+            const value = button.value;
+            quizState[type] = value;
+            
+            document.querySelectorAll(`button[data-quiz="${type}"]`).forEach(btn => {
+                btn.classList.remove('bg-green-200', 'border-green-500', 'font-bold');
+            });
+            button.classList.add('bg-green-200', 'border-green-500', 'font-bold');
+
+            updateQuizResult();
+        });
+    });
+
+    function updateQuizResult() {
+        if (quizState.priority && quizState.check && quizState.relations) {
+            let result = '';
+            if (quizState.priority === 'certainty' || quizState.check === 'yes' || quizState.relations === 'bad') {
+                result = '「公正証書遺言」が最もおすすめです。法的な確実性が高く、将来の紛争予防に最適です。';
+            } else if (quizState.priority === 'cost') {
+                result = '「自筆証書遺言（法務局保管制度の利用）」がおすすめです。費用を抑えつつ、紛失や改ざんのリスクを防げます。';
+            } else if (quizState.priority === 'secrecy') {
+                 result = '「自筆証書遺言（法務局保管制度の利用）」が良いでしょう。内容の秘密を守りながら、安全に保管できます。';
+            } else {
+                result = '「公正証書遺言」を検討しましょう。安心と確実性を重視するなら最適な選択です。';
+            }
+            
+            document.getElementById('result-text').textContent = result;
+            document.getElementById('quiz-result').classList.remove('hidden');
+        }
+    }
+
+    const comparisonData = {
+        kosei: {
+            title: '公正証書遺言：確実性のゴールドスタンダード',
+            description: '法律の専門家である公証人が作成に関与するため、最も無効になりにくく、安全な方式です。相続手続きもスムーズに進みます。',
+            items: [
+                { icon: '✅', label: 'メリット', text: '形式不備で無効になる心配がない。原本が公証役場で保管され、紛失・改ざんのリスクがない。家庭裁判所の検認が不要。' },
+                { icon: '❌', label: 'デメリット', text: '作成に費用がかかる（数万円〜）。証人が2名必要。内容が公証人と証人に知られる。' },
+                { icon: '💰', label: '費用', text: '財産額に応じて変動。専門家への報酬も別途必要。' },
+                { icon: '👥', label: 'こんな人におすすめ', text: '相続財産が多い・複雑な方、相続人間で争いが予想される方、確実に意思を実現したい方。' }
+            ]
+        },
+        jihitsu: {
+            title: '自筆証書遺言：手軽さと費用の安さが魅力',
+            description: '自分で手書きで作成する方式。法務局の保管制度を利用することで、安全性と利便性が大幅に向上しました。',
+            items: [
+                { icon: '✅', label: 'メリット', text: '費用がほぼかからない（保管制度利用で3,900円）。いつでも手軽に作成できる。内容を秘密にできる。' },
+                { icon: '❌', label: 'デメリット', text: '形式不備で無効になるリスクがある。内容の法的妥当性はチェックされない。保管制度を利用しないと紛失・改ざんのリスクや検認手続きが必要。' },
+                { icon: '💰', label: '費用', text: 'ほぼ無料。法務局保管制度を利用する場合は3,900円。' },
+                { icon: '👥', label: 'こんな人におすすめ', text: '費用を抑えたい方、相続関係が単純な方、まずは手軽に始めてみたい方。（※法務局保管制度の利用を強く推奨）' }
+            ]
+        },
+        himitsu: {
+            title: '秘密証書遺言：現代では利用価値が低い',
+            description: '内容を秘密にしたまま、存在だけを公証役場で証明してもらう方式。しかし、他の方式のデメリットを併せ持つため、実務上ほとんど利用されません。',
+            items: [
+                { icon: '✅', label: 'メリット', text: '内容を誰にも知られずに存在を公証できる。' },
+                { icon: '❌', label: 'デメリット', text: '費用がかかるのに、無効になるリスクがある。家庭裁判所の検認が必要。紛失のリスクもある。' },
+                { icon: '💰', label: '費用', text: '公証人手数料が一律11,000円。' },
+                { icon: '👥', label: 'こんな人におすすめ', text: '特別な事情がない限り、他の方式（特に公正証書遺言か、自筆証書遺言＋保管制度）を検討することをおすすめします。' }
+            ]
+        }
+    };
+
+    const tabButtons = document.querySelectorAll('.tab-button');
+    const comparisonContent = document.getElementById('comparison-content');
+
+    function renderComparisonContent(type) {
+        const data = comparisonData[type];
+        let html = `<h3 class="text-xl font-bold text-gray-800 mb-2">${data.title}</h3>`;
+        html += `<p class="text-gray-600 mb-6">${data.description}</p>`;
+        html += '<div class="space-y-4">';
+        data.items.forEach(item => {
+            html += `
+                <div class="flex items-start">
+                    <div class="flex-shrink-0 w-8 text-2xl">${item.icon}</div>
+                    <div class="ml-3">
+                        <p class="font-semibold text-gray-700">${item.label}</p>
+                        <p class="text-gray-600">${item.text}</p>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        comparisonContent.innerHTML = html;
+    }
+
+    tabButtons.forEach(button => {
+        button.addEventListener('click', () => {
+            tabButtons.forEach(btn => btn.classList.remove('active'));
+            button.classList.add('active');
+            renderComparisonContent(button.dataset.tab);
+        });
+    });
+
+    renderComparisonContent('kosei');
+
+    const familyStructureSelect = document.getElementById('family-structure');
+    const childrenCountContainer = document.getElementById('children-count-container');
+    const calculateIryubunBtn = document.getElementById('calculate-iryubun');
+    const iryubunResultDiv = document.getElementById('iryubun-result');
+    const iryubunDetailsDiv = document.getElementById('iryubun-details');
+    let iryubunChart = null;
+
+    familyStructureSelect.addEventListener('change', () => {
+        const value = familyStructureSelect.value;
+        if (value === 'spouse_and_children' || value === 'children_only') {
+            childrenCountContainer.style.display = 'block';
+        } else {
+            childrenCountContainer.style.display = 'none';
+        }
+    });
+
+    calculateIryubunBtn.addEventListener('click', () => {
+        const structure = familyStructureSelect.value;
+        const childrenCount = parseInt(document.getElementById('children-count').value) || 1;
+        const estateValue = parseFloat(document.getElementById('estate-value').value) || 0;
+
+        let totalIryubunRate = 0;
+        let statutoryShares = {};
+        let iryubunShares = {};
+        let labels = [];
+        let data = [];
+        let detailsHtml = '';
+
+        if (structure === 'parents_only') {
+            totalIryubunRate = 1/3;
+            statutoryShares = { '親': 1 };
+        } else if (structure !== 'siblings_only') {
+            totalIryubunRate = 1/2;
+        }
+
+        switch (structure) {
+            case 'spouse_and_children':
+                statutoryShares = { '配偶者': 1/2 };
+                for (let i = 1; i <= childrenCount; i++) {
+                    statutoryShares[`子${i}`] = (1/2) / childrenCount;
+                }
+                break;
+            case 'spouse_only':
+                statutoryShares = { '配偶者': 1 };
+                break;
+            case 'children_only':
+                for (let i = 1; i <= childrenCount; i++) {
+                    statutoryShares[`子${i}`] = 1 / childrenCount;
+                }
+                break;
+            case 'spouse_and_parents':
+                statutoryShares = { '配偶者': 2/3, '親': 1/3 };
+                break;
+            case 'parents_only':
+                break;
+            case 'siblings_only':
+                detailsHtml = '<p class="font-semibold text-red-600">兄弟姉妹には遺留分はありません。</p>';
+                break;
+        }
+
+        let remainingShare = 1;
+        if (structure !== 'siblings_only') {
+            detailsHtml = '<h4 class="font-bold mb-2">各相続人の遺留分:</h4>';
+            for (const heir in statutoryShares) {
+                const share = totalIryubunRate * statutoryShares[heir];
+                iryubunShares[heir] = share;
+                remainingShare -= share;
+                labels.push(`${heir} (遺留分)`);
+                data.push(share);
+                detailsHtml += `<p><span class="font-semibold">${heir}:</span> 全体の ${formatFraction(share)} (${(share * 100).toFixed(1)}%) = <span class="text-green-700 font-bold">${(estateValue * share).toLocaleString()}万円</span></p>`;
+            }
+        }
+        
+        if (remainingShare > 0.001) {
+            labels.push('遺言で自由にできる分');
+            data.push(remainingShare);
+        }
+        
+        detailsHtml += `<p class="mt-2"><span class="font-semibold">遺言で自由にできる分:</span> 全体の ${formatFraction(remainingShare)} (${(remainingShare * 100).toFixed(1)}%) = <span class="font-bold">${(estateValue * remainingShare).toLocaleString()}万円</span></p>`;
+        iryubunDetailsDiv.innerHTML = detailsHtml;
+
+        if (iryubunChart) {
+            iryubunChart.destroy();
+        }
+        
+        if (data.length > 0) {
+            const ctx = document.getElementById('iryubun-chart').getContext('2d');
+            iryubunChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: ['#81C784', '#A1887F', '#78909C', '#FFD54F', '#64B5F6', '#E0E0E0'],
+                        borderColor: '#FFFFFF',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += (context.parsed * 100).toFixed(1) + '%';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        iryubunResultDiv.classList.remove('hidden');
+    });
+
+    function formatFraction(num) {
+        if (num === 0) return "0";
+        for (let d = 1; d <= 32; d++) {
+            for (let n = 1; n <= d; n++) {
+                if (Math.abs(num - n / d) < 0.001) {
+                    return `${n}/${d}`;
+                }
+            }
+        }
+        return `${(num * 100).toFixed(1)}%`;
+    }
+
+    const proOptions = document.querySelectorAll('.pro-option');
+    proOptions.forEach(button => {
+        button.addEventListener('click', () => {
+            proOptions.forEach(btn => btn.classList.remove('bg-purple-200', 'border-purple-500', 'font-bold'));
+            button.classList.add('bg-purple-200', 'border-purple-500', 'font-bold');
+            
+            const value = button.value;
+            let resultText = '';
+            let reasonText = '';
+
+            switch(value) {
+                case 'conflict':
+                    resultText = '弁護士';
+                    reasonText = '弁護士は唯一、相続トラブルの交渉や裁判代理が可能な専門家です。紛争の可能性がある場合は、最初から弁護士に相談するのが最も安全です。';
+                    break;
+                case 'realty':
+                    resultText = '司法書士';
+                    reasonText = '司法書士は不動産登記の専門家です。相続財産に不動産が含まれる場合、遺言作成から相続登記までスムーズに進められます。';
+                    break;
+                case 'simple':
+                    resultText = '行政書士';
+                    reasonText = '行政書士は書類作成の専門家です。相続関係が単純で争いがない場合、費用を抑えて遺言書の原案作成などを依頼できます。';
+                    break;
+            }
+
+            document.getElementById('pro-result-text').textContent = resultText;
+            document.getElementById('pro-reason-text').textContent = reasonText;
+            document.getElementById('pro-result').classList.remove('hidden');
+        });
+    });
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener('click', function (e) {
+            e.preventDefault();
+            const targetId = this.getAttribute('href');
+            const targetElement = document.querySelector(targetId);
+            if (targetElement) {
+                targetElement.scrollIntoView({
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+});
+</script>
+
+</body>
+</html>
